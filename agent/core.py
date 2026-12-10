@@ -26,7 +26,7 @@ from agent.annotator import annotate_screenshot
 from agent.controller import PlaywrightController
 from agent.memory import ActionMemory
 from agent.reasoner import Action, VisionReasoner
-from config import settings
+from config import settings, SCREENSHOTS_DIR
 from detector.model import Detection
 
 # ---------------------------------------------------------------------------
@@ -50,7 +50,7 @@ class DetectorProtocol(Protocol):
 # Screenshots directory
 # ---------------------------------------------------------------------------
 
-_SCREENSHOTS_DIR = Path("screenshots")
+_SCREENSHOTS_DIR = SCREENSHOTS_DIR
 
 
 def _ensure_screenshots_dir() -> Path:

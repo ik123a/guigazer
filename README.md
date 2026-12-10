@@ -65,11 +65,24 @@ graph TD
 
 3. **Launch the Dashboard:**
    Run the `start.bat` file (or `python main.py` directly).
-   Open [http://localhost:8001](http://localhost:8001) in your browser!
+   Open [http://127.0.0.1:8001](http://127.0.0.1:8001) in your browser. Local startup and Docker Compose publish only on loopback by default. The prototype is not an authenticated public service.
 
 4. **Run a Task:**
    - Type a task like "Search for AI tutorials" in the prompt box.
    - Watch the agent annotate the screen and execute the steps live!
+
+---
+
+## Local smoke test
+
+The dashboard and its static assets are resolved relative to the checkout, not the shell’s current folder. The default model and screenshot paths also point at the checkout. Use only a synthetic, local target when trying browser automation, and do not enable a provider if screenshots must stay on-device.
+
+```bash
+python -m pip install pytest
+python -m pytest -q
+```
+
+Basic tests check startup defaults, dashboard assets, and health without any model or provider. With Playwright Chromium installed (`playwright install chromium`), the browser test adds a synthetic WebSocket feed for the action log, screenshot, and sandboxed audit viewer. This is not a detector, accessibility-measurement, or VLM accuracy test.
 
 ---
 

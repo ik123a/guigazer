@@ -15,14 +15,15 @@ import json
 import os
 import traceback
 from contextlib import asynccontextmanager
-from pathlib import Path
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from loguru import logger
 
-from config import settings
+from config import PROJECT_ROOT, SCREENSHOTS_DIR, settings
+
+FRONTEND_DIR = PROJECT_ROOT / "frontend"
 
 # ---------------------------------------------------------------------------
 # Lifespan — initialize heavy resources once
@@ -64,7 +65,7 @@ async def lifespan(app: FastAPI):
         logger.warning(f"⚠️  Controller not loaded: {e}")
 
     # Create screenshots directory
-    Path("screenshots").mkdir(exist_ok=True)
+    SCREENSHOTS_DIR.mkdir(exist_ok=True)
 
     yield
 
@@ -89,13 +90,13 @@ app = FastAPI(
 )
 
 # Mount static frontend
-app.mount("/static", StaticFiles(directory="frontend"), name="static")
+app.mount("/static", StaticFiles(directory=FRONTEND_DIR), name="static")
 
 
 @app.get("/")
 async def serve_ui():
     """Serve the dashboard."""
-    return FileResponse("frontend/index.html")
+    return FileResponse(FRONTEND_DIR / "index.html")
 
 
 @app.get("/health")
@@ -243,7 +244,7 @@ async def _handle_audit(ws: WebSocket, url: str):
 
 
 # ---------------------------------------------------------------------------
-# Run with: uvicorn main:app --host 0.0.0.0 --port 8001 --reload
+# Run with: uvicorn main:app --host 127.0.0.1 --port 8001 --reload
 # ---------------------------------------------------------------------------
 
 if __name__ == "__main__":
