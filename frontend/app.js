@@ -40,7 +40,7 @@ function setHTML(element, htmlString) {
   // ── WebSocket ─────────────────────────────────────────────────────
   function connect() {
     const proto = location.protocol === "https:" ? "wss" : "ws";
-    const url   = `${proto}://${location.hostname}:8001/ws`;
+    const url   = `${proto}://${location.host}/ws`;
 
     ws = new WebSocket(url);
 
@@ -77,8 +77,8 @@ function setHTML(element, htmlString) {
         setStatus("running", `Running — step ${stepNum}`);
 
         // Update screenshot
-        if (data.screenshot) {
-          screenshotImg.src = `data:image/png;base64,${data.screenshot}`;
+        if (typeof data.screenshot_b64 === "string" && data.screenshot_b64) {
+          screenshotImg.src = `data:image/png;base64,${data.screenshot_b64}`;
           screenshotImg.classList.remove("hidden");
           placeholder.classList.add("hidden");
         }
@@ -87,8 +87,8 @@ function setHTML(element, htmlString) {
         appendAction({
           step:    stepNum,
           action:  data.action  || "click",
-          element: data.element || "",
-          reason:  data.reason  || "",
+          element: data.element_id == null ? "" : `Element ${data.element_id}`,
+          reason:  data.reasoning || "",
         });
         break;
 
@@ -97,17 +97,18 @@ function setHTML(element, htmlString) {
         break;
 
       case "complete":
-        setStatus("complete", data.message || "Task complete");
-        appendComplete(data.message || "Task completed successfully ✓");
+        if (data.completed === true) {
+          setStatus("complete", "Task complete");
+          appendComplete("Task completed successfully");
+        } else {
+          setStatus("error", "Task stopped");
+          appendError("The task ended without reporting completion.");
+        }
         setRunning(false);
         break;
 
       case "audit_result":
-        if (data.html) {
-          const win = window.open("", "_blank");
-          if (win) { win.document.write(data.html); win.document.close(); }
-        }
-        if (data.url) { window.open(data.url, "_blank"); }
+        if (typeof data.report_html === "string") appendAuditReport(data.report_html);
         setStatus("complete", "Audit done");
         setRunning(false);
         break;
@@ -156,6 +157,7 @@ function setHTML(element, htmlString) {
   function setRunning(v) {
     isRunning = v;
     startBtn.disabled = v;
+    auditBtn.disabled = v;
   }
 
   function resetLog() {
@@ -181,15 +183,57 @@ function setHTML(element, htmlString) {
 
     const entry = document.createElement("div");
     entry.className = "action-entry";
-    setHTML(entry, `
-      <div class="step-num">${step}</div>
-      <div class="action-body">
-        <div class="action-meta">
-          <span class="action-badge ${badgeClass}">${escHtml(action)}</span>
-          <span class="action-element">${escHtml(element)}</span>
-        </div>
-        ${reason ? `);<div class="action-reason">${escHtml(reason)}</div>` : ""}
-      </div>`;
+    const number = document.createElement("div");
+    number.className = "step-num";
+    number.textContent = String(step);
+    const body = document.createElement("div");
+    body.className = "action-body";
+    const meta = document.createElement("div");
+    meta.className = "action-meta";
+    const badge = document.createElement("span");
+    badge.className = `action-badge ${badgeClass}`;
+    badge.textContent = action;
+    const target = document.createElement("span");
+    target.className = "action-element";
+    target.textContent = element;
+    meta.append(badge, target);
+    body.appendChild(meta);
+    if (reason) {
+      const description = document.createElement("div");
+      description.className = "action-reason";
+      description.textContent = reason;
+      body.appendChild(description);
+    }
+    entry.append(number, body);
+    actionLog.appendChild(entry);
+    scrollLog();
+  }
+
+  function appendAuditReport(html) {
+    hideEmpty();
+    const entry = document.createElement("div");
+    entry.className = "action-entry";
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "btn-secondary";
+    button.textContent = "Open audit report";
+    button.addEventListener("click", () => {
+      const popup = window.open("", "_blank");
+      if (!popup) {
+        appendError("Allow pop-ups for this site to open the audit report.");
+        return;
+      }
+      popup.opener = null;
+      popup.document.title = "GuiGazer audit report";
+      popup.document.body.style.margin = "0";
+      const frame = popup.document.createElement("iframe");
+      frame.title = "GuiGazer audit report";
+      frame.setAttribute("sandbox", "");
+      frame.style.cssText = "border:0;width:100%;height:100vh;display:block";
+      frame.srcdoc = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'">` + html;
+      popup.document.body.appendChild(frame);
+    });
+    entry.appendChild(button);
     actionLog.appendChild(entry);
     scrollLog();
   }

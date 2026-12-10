@@ -6,8 +6,13 @@ API keys, model settings, detection thresholds, and app-wide config.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from pydantic import Field
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+PROJECT_ROOT = Path(__file__).resolve().parent
+SCREENSHOTS_DIR = PROJECT_ROOT / "screenshots"
 
 
 class Settings(BaseSettings):
@@ -30,7 +35,7 @@ class Settings(BaseSettings):
 
     # --- YOLOv8 Detector ---
     detector_model_path: str = Field(
-        default="detector/checkpoints/guigazer_yolov8n.pt",
+        default=str(PROJECT_ROOT / "detector" / "checkpoints" / "guigazer_yolov8n.pt"),
         description="Path to fine-tuned YOLOv8 weights",
     )
     detector_confidence: float = Field(
@@ -55,14 +60,13 @@ class Settings(BaseSettings):
     min_touch_target_px: int = Field(default=44, description="Min touch target size (px)")
 
     # --- Server ---
-    host: str = Field(default="0.0.0.0")
+    host: str = Field(default="127.0.0.1")
     port: int = Field(default=8001)
     log_level: str = Field(default="info")
 
-    class Config:
-        env_file = ".env"
-        env_file_encoding = "utf-8"
-        case_sensitive = False
+    model_config = SettingsConfigDict(
+        env_file=PROJECT_ROOT / ".env", env_file_encoding="utf-8", case_sensitive=False
+    )
 
 
 settings = Settings()
